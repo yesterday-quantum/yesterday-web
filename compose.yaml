@@ -17,6 +17,7 @@ services:
       context: ./frontend
       args:
         VITE_MAX_QUBITS: "${MAX_QUBITS:-12}"
+        VITE_MAX_OPERATIONS: "${MAX_OPERATIONS:-1000}"
         VITE_ANDROID_APK_URL: "${ANDROID_APK_URL:-}"
     ports:
       - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8088}:80"

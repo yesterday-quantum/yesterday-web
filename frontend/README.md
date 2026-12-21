@@ -32,6 +32,36 @@ Open http://localhost:5173 in a browser. Vite forwards /api to http://127.0.0.1:
 - Circuit edits clear previous results and abort pending client requests. Server computations may still finish.
 - The probability table can include zeros. Charts show up to 32 outcomes at once. For large distributions, the largest outcomes are shown; the paginated tables retain the full result.
 
+## Circuit JSON files
+
+Export JSON saves the committed circuit (not an unapplied inspector draft) in
+the versioned, platform-independent exchange format. Import JSON validates
+the whole document against the current gate catalog before offering to replace
+the existing circuit. Failed imports leave the circuit and simulation intact.
+Raw API circuit objects are also accepted. Results and sampling settings are
+not part of the circuit file.
+
+```json
+{
+  "format": "yesterday-circuit",
+  "version": 1,
+  "circuit": {
+    "qubitCount": 2,
+    "operations": [
+      {"gate": "H", "qubits": [0]},
+      {"gate": "CX", "qubits": [0, 1]}
+    ]
+  }
+}
+```
+
+Operand and operation order matter. Angles are in radians, gate IDs are
+case-sensitive. Imported documents must use known gates, exact parameters,
+distinct in-range operands and respect the configured register/operation
+limits. Files over 1 MiB are rejected. Compose passes MAX_QUBITS and
+MAX_OPERATIONS to the frontend build; standalone builds can set
+VITE_MAX_QUBITS and VITE_MAX_OPERATIONS.
+
 ## Structure
 
 - `src/models` wire DTO interfaces and pure editor operations.

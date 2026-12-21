@@ -3,6 +3,7 @@ import { CircuitDiagram } from './components/CircuitDiagram';
 import { GatePalette } from './components/GatePalette';
 import { useCircuitDrag } from './components/useCircuitDrag';
 import { layoutColumns } from './models/circuitLayout';
+import { MAX_CIRCUIT_FILE_BYTES, parseCircuitFile, serializeCircuit } from './models/circuitFile';
 import { GateInspector } from './components/GateInspector';
 import { ProbabilityChart, type ChartRow } from './components/ProbabilityChart';
 import { AmplitudeTable } from './components/AmplitudeTable';
@@ -10,8 +11,11 @@ import { moveOperation, operandCount, resizeCircuit } from './models/editor';
 import type { Circuit, CircuitExample, GateInfo, GateOperation, SampleResult, SimulationResult } from './models/quantum';
 import type { QuantumSimulator } from './simulation/QuantumSimulator';
 
-const INITIAL: Circuit = { qubitCount: 2, operations: [{ gate: 'H', qubits: [0] }, { gate: 'CX', qubits: [0, 1] }] };
-const maxQubits = Math.max(2, Math.min(30, Math.floor(Number(import.meta.env.VITE_MAX_QUBITS) || 12)));
+const maxQubits = Math.max(1, Math.min(30, Math.floor(Number(import.meta.env.VITE_MAX_QUBITS) || 12)));
+const maxOperations = Math.max(1, Math.floor(Number(import.meta.env.VITE_MAX_OPERATIONS) || 1000));
+const INITIAL: Circuit = maxQubits >= 2 && maxOperations >= 2
+  ? { qubitCount: 2, operations: [{ gate: 'H', qubits: [0] }, { gate: 'CX', qubits: [0, 1] }] }
+  : { qubitCount: Math.min(2,maxQubits), operations: [{ gate: 'H', qubits: [0] }] };
 const CHART_LIMIT = 32;
 const androidApkUrl = import.meta.env.VITE_ANDROID_APK_URL?.trim();
 
@@ -35,6 +39,9 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
   const [seed, setSeed] = useState('');
   const [sampleQubits, setSampleQubits] = useState<number[] | null>(null);
   const [samplePage, setSamplePage] = useState(0);
+  const [fileMessage, setFileMessage] = useState<{error: boolean; text: string} | null>(null);
+  const [readingFile, setReadingFile] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | null>(null);
   const gate = catalog.find(g => g.id === gateId);
 
@@ -44,7 +51,7 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
     Promise.all([simulator.gates(controller.signal), simulator.examples(controller.signal)])
       .then(([gates, demos]) => {
         if (controller.signal.aborted) return;
-        setCatalog(gates); setExamples(demos); setConnection('ready'); setConnectionError('');
+        setCatalog(gates); setExamples(demos.filter(example => example.circuit.qubitCount <= maxQubits && example.circuit.operations.length <= maxOperations)); setConnection('ready'); setConnectionError('');
       })
       .catch(e => {
         if (!controller.signal.aborted) {
@@ -69,7 +76,7 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
     request.current = null;
     setBusy(null); setResult(null); setSample(null); setError(''); setSamplePage(0);
   }
-  function update(next: Circuit) { invalidate(); setCircuit(next); }
+  function update(next: Circuit) { invalidate(); setFileMessage(null); setCircuit(next); }
   function pick(id: string, count = circuit.qubitCount, keepSelection = false) {
     const chosen = catalog.find(g => g.id === id);
     if (!chosen) return;
@@ -96,6 +103,28 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
   function load(example: CircuitExample) {
     update({ qubitCount: example.circuit.qubitCount, operations: example.circuit.operations.map(op => ({ ...op, qubits: [...op.qubits] })) });
     pick('H', example.circuit.qubitCount); setSampleQubits(null);
+  }
+  function exportFile() {
+    const blob = new Blob([serializeCircuit(circuit)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = 'yesterday-circuit.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function importFile(file: File) {
+    setFileMessage(null); setReadingFile(true);
+    try {
+      if (file.size > MAX_CIRCUIT_FILE_BYTES) throw new Error('Circuit file is too large (max 1 MiB).');
+      const imported = parseCircuitFile(await file.text(), catalog, {maxQubits,maxOperations});
+      if (circuit.operations.length > 0 && !window.confirm('Replace the current circuit with the imported file?')) return;
+      update(imported); pick('H', imported.qubitCount); setSampleQubits(null);
+      setFileMessage({error:false,text:`Imported ${imported.operations.length} operations from ${file.name}.`});
+    } catch (e) {
+      setFileMessage({error:true,text:e instanceof Error ? e.message : 'Unable to read circuit file.'});
+    } finally { setReadingFile(false); }
   }
   function move(direction: -1 | 1) {
     if (selected === null) return;
@@ -192,9 +221,20 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
               <label className="inline-label">Qubits <select aria-label="Qubits" value={circuit.qubitCount} onChange={e => resize(Number(e.target.value))}>
                 {Array.from({ length: Math.max(maxQubits, circuit.qubitCount) }, (_, i) => i+1).map(n => <option key={n}>{n}</option>)}
               </select></label>
+              <button aria-label="Import JSON" title="Import JSON" disabled={connection !== 'ready' || readingFile} onClick={() => fileInput.current?.click()}>{readingFile ? 'Reading…' : 'Import'}</button>
+              <button aria-label="Export JSON" title="Export JSON" onClick={exportFile}>Export</button>
+              <input ref={fileInput} type="file" accept=".json,application/json" hidden aria-label="Circuit JSON file"
+                onChange={event => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = '';
+                  if (file) void importFile(file);
+                }}/>
               <button disabled={!circuit.operations.length} onClick={() => { update({ ...circuit, operations: [] }); pick('H'); }}>Clear</button>
             </div>
           </div>
+          {fileMessage && <div className={`file-message ${fileMessage.error ? 'file-error' : ''}`} role={fileMessage.error ? 'alert' : 'status'}>
+            <span>{fileMessage.text}</span><button aria-label="Dismiss file message" onClick={()=>setFileMessage(null)}>×</button>
+          </div>}
           <div className="editor-body">
             <div className="diagram-pane">
               <CircuitDiagram circuit={circuit} catalog={catalog} selected={selected} onSelect={select} columns={columns} svgRef={drag.svgRef} drop={drag.preview?.drop ?? null} onDragStart={drag.startOperation} />

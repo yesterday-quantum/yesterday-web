@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 ARG VITE_MAX_QUBITS=12
+ARG VITE_MAX_OPERATIONS=1000
 ARG VITE_ANDROID_APK_URL=
 RUN npm test && npm run build
 

@@ -1,3 +1,5 @@
+import type { PointerEvent, RefObject } from 'react';
+import { gateX, wireY, gapX } from '../models/circuitLayout';
 import type { Circuit, GateInfo } from '../models/quantum';
 import { roleAt } from '../models/editor';
 
@@ -5,32 +7,37 @@ interface Props {
   circuit: Circuit;
   catalog: GateInfo[];
   selected: number | null;
+  columns: number[];
+  svgRef: RefObject<SVGSVGElement | null>;
+  drop: {gap: number; qubit: number; valid: boolean} | null;
+  onDragStart: (event: PointerEvent<SVGGElement>, index: number) => void;
   onSelect: (index: number) => void;
 }
 
-export function CircuitDiagram({ circuit, catalog, selected, onSelect }: Props) {
-  const x = (index: number) => 100 + index * 75;
-  const y = (q: number) => 48 + q * 58;
-  const width = Math.max(620, x(circuit.operations.length) + 60);
+export function CircuitDiagram({ circuit, catalog, selected, onSelect, columns, svgRef, drop, onDragStart }: Props) {
+  const x = (index: number) => gateX(columns[index]);
+  const y = wireY;
+  const columnCount = columns.length ? columns[columns.length-1] + 1 : 0;
+  const width = Math.max(620, gateX(columnCount) + 60);
   const height = y(circuit.qubitCount - 1) + 47;
 
   return <div className="diagram-scroll" tabIndex={0} aria-label="Scrollable quantum circuit">
-    <svg className="circuit-svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-label="Quantum circuit, qubit zero at the top">
+    <svg ref={svgRef} className="circuit-svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-label="Quantum circuit, qubit zero at the top">
       {Array.from({ length: circuit.qubitCount }, (_, q) => <g key={q}>
         <text className="wire-label" x="14" y={y(q) + 4}>q{q}</text>
         <text className="initial-state" x="39" y={y(q) + 4}>|0⟩</text>
         <line x1="66" y1={y(q)} x2={width - 20} y2={y(q)} className="wire" />
       </g>)}
+      {Array.from({length: columnCount}, (_, column) => <text key={column} x={gateX(column)} y="12" textAnchor="middle" className="column-label">{column+1}</text>)}
       {circuit.operations.map((op, index) => {
         const gate = catalog.find(g => g.id === op.gate);
         const first = Math.min(...op.qubits), last = Math.max(...op.qubits);
         const active = selected === index;
         return <g key={index} data-gate-edit role="button" aria-pressed={active} aria-label={`Operation ${index + 1}: ${op.gate} on ${op.qubits.join(', ')}`}
-          tabIndex={0} onClick={() => onSelect(index)} onKeyDown={event => {
+          tabIndex={0} onPointerDown={event => onDragStart(event,index)} onClick={() => onSelect(index)} onKeyDown={event => {
             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(index); }
           }} className={`gate-node ${active ? 'selected' : ''}`}>
-          <rect x={x(index) - 30} y="14" width="60" height={height - 28} rx="8" className="gate-hit" />
-          <text x={x(index)} y="12" textAnchor="middle" className="column-label">{index + 1}</text>
+          <rect x={x(index) - 30} y={y(first)-27} width="60" height={y(last)-y(first)+54} rx="8" className="gate-hit" />
           {op.qubits.length > 1 && <line x1={x(index)} x2={x(index)} y1={y(first)} y2={y(last)} className="gate-link" />}
           {op.qubits.map((q, position) => {
             const role = gate ? roleAt(gate, position, op.qubits.length) : 'target';
@@ -50,6 +57,10 @@ export function CircuitDiagram({ circuit, catalog, selected, onSelect }: Props) 
           })}
         </g>;
       })}
+      {drop && <g className={`drop-marker ${drop.valid ? '' : 'invalid'}`} pointerEvents="none">
+        <line x1={gapX(drop.gap)} x2={gapX(drop.gap)} y1="24" y2={height-15}/>
+        <circle cx={gapX(drop.gap)} cy={y(drop.qubit)} r="9"/>
+      </g>}
       {!circuit.operations.length && <text x="145" y="24" className="initial-state">Add a gate to begin</text>}
     </svg>
   </div>;

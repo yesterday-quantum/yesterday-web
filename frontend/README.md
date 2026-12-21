@@ -24,6 +24,9 @@ Open http://localhost:5173 in a browser. Vite forwards /api to http://127.0.0.1:
 
 - Pick a gate from the catalog, select its operands and angle, and click Add gate.
 - Select an operation on the diagram to edit its operands or choose a replacement gate from the catalog. Apply changes commits the edit. The inspector can move and delete the operation. Cancel, Escape or a click outside the selected operation, gate palette buttons and inspector returns to insertion. Clicking the empty circuit also deselects. Unapplied changes do not modify the circuit; the configured gate can then be added as a new operation.
+- Drag a catalog gate onto a wire to insert it; the vertical marker indicates the insertion boundary. The dropped wire is the target of controlled gates, and nearby wires are chosen for the other operands. The inspector lets you adjust the operands/angle afterward.
+- Drag an existing operation to change its position in the sequence or move all its operands together vertically. An invalid or outside drop leaves the circuit unchanged. Escape cancels a drag. Drag works with mouse and touch; tap/select remains available, and blank diagram space can be scrolled. Automatic scrolling during long drags is not implemented yet.
+- Consecutive independent gates share a visual column. Connected gates reserve their full vertical span to prevent overlapping symbols and lines. The stored ordered operation list is unchanged by layout; only an explicit edit or drag changes it.
 - Choose register width or load a predefined example.
 - Run simulation for exact probabilities and amplitudes. Switch to Measurements to set the measured qubits, shot count and optional seed, then select Sample. Each shot independently samples the final quantum distribution; it does not repeatedly measure one collapsed state.
 - Circuit edits clear previous results and abort pending client requests. Server computations may still finish.

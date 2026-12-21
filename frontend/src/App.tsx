@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CircuitDiagram } from './components/CircuitDiagram';
 import { GatePalette } from './components/GatePalette';
+import { useCircuitDrag } from './components/useCircuitDrag';
+import { layoutColumns } from './models/circuitLayout';
 import { GateInspector } from './components/GateInspector';
 import { ProbabilityChart, type ChartRow } from './components/ProbabilityChart';
 import { AmplitudeTable } from './components/AmplitudeTable';
@@ -75,8 +77,8 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
     setOperands(Array.from({ length: operandCount(chosen, count) }, (_, i) => i));
     setAngle(String(Math.PI/2));
   }
-  function select(index: number) {
-    const op = circuit.operations[index];
+  function select(index: number, source = circuit) {
+    const op = source.operations[index];
     if (!op) return;
     setSelected(index); setGateId(op.gate); setOperands([...op.qubits]); setAngle(String(op.parameters?.angle ?? Math.PI/2));
   }
@@ -105,6 +107,10 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
     if (selected === null) return;
     update({ ...circuit, operations: circuit.operations.filter((_, i) => i !== selected) }); pick(gateId);
   }
+  const columns = useMemo(() => layoutColumns(circuit), [circuit]);
+  const drag = useCircuitDrag(circuit, columns, (next, index) => {
+    update(next); select(index, next);
+  });
   const measurement = sampleQubits ?? Array.from({ length: circuit.qubitCount }, (_, i) => i);
   const validShots = Number.isInteger(Number(shots)) && Number(shots) > 0 && Number(shots) <= 100000;
   const validSeed = !seed.trim() || (Number.isInteger(Number(seed)) && Number(seed) >= -2147483648 && Number(seed) <= 2147483647);
@@ -142,7 +148,12 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
 
   // Click (rather than pointerdown) also works with touch without dismissing on scroll.
   // Only the operation, palette buttons and inspector belong to an active edit.
-  return <div className="app" onClickCapture={event => {
+  return <div className={`app ${drag.preview ? 'dragging' : ''}`}
+    onPointerDownCapture={drag.beginClick}
+    onPointerMove={drag.move} onPointerUp={drag.end} onPointerCancel={drag.cancel}
+    onLostPointerCapture={drag.cancel}
+    onClickCapture={event => {
+    if (drag.blockDragClick(event)) return;
     if (selected !== null && event.target instanceof Element && !event.target.closest('[data-gate-edit]')) {
       setSelected(null);
     }
@@ -163,7 +174,7 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
       <aside className="sidebar">
         <section className="panel palette-panel">
           <div className="panel-heading"><h2>Gates</h2><span className="count-pill">{catalog.length}</span></div>
-          {connection === 'ready' ? <GatePalette catalog={catalog} active={gateId} qubitCount={circuit.qubitCount} onPick={id => pick(id, circuit.qubitCount, selected !== null)}/> : <p className="muted">Loading gate catalog…</p>}
+          {connection === 'ready' ? <GatePalette onDragStart={(event, id) => { const chosen = catalog.find(g => g.id === id); if (chosen) drag.start(event, {kind: 'palette', gate: chosen}); }} catalog={catalog} active={gateId} qubitCount={circuit.qubitCount} onPick={id => pick(id, circuit.qubitCount, selected !== null)}/> : <p className="muted">Loading gate catalog…</p>}
         </section>
         <section className="panel examples-panel">
           <div className="panel-heading"><h2>Examples</h2></div>
@@ -176,7 +187,7 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
       <div className="workspace">
         <section className="panel editor-panel">
           <div className="panel-heading editor-heading">
-            <div><h2>Circuit editor</h2><p className="muted">{circuit.operations.length} operations · q0 is the least significant bit</p></div>
+            <div><h2>Circuit editor</h2><p className="muted">{circuit.operations.length} operations · {columns.length ? columns[columns.length - 1] + 1 : 0} columns · q0 is the least significant bit</p></div>
             <div className="toolbar">
               <label className="inline-label">Qubits <select aria-label="Qubits" value={circuit.qubitCount} onChange={e => resize(Number(e.target.value))}>
                 {Array.from({ length: Math.max(maxQubits, circuit.qubitCount) }, (_, i) => i+1).map(n => <option key={n}>{n}</option>)}
@@ -186,9 +197,9 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
           </div>
           <div className="editor-body">
             <div className="diagram-pane">
-              <CircuitDiagram circuit={circuit} catalog={catalog} selected={selected} onSelect={select} />
+              <CircuitDiagram circuit={circuit} catalog={catalog} selected={selected} onSelect={select} columns={columns} svgRef={drag.svgRef} drop={drag.preview?.drop ?? null} onDragStart={drag.startOperation} />
               <div className="diagram-hint">{selected === null
-                ? 'Select a gate in the circuit to edit or move it.'
+                ? 'Drag a gate onto a wire, or select a gate to edit. Independent gates share a column.'
                 : 'Editing operation ' + (selected + 1) + '. Apply to save, or click outside to finish.'}</div>
             </div>
             {gate && <GateInspector gate={gate} operands={operands} angle={angle} qubitCount={circuit.qubitCount}
@@ -237,5 +248,6 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
         <footer>{androidApkUrl && <><a href={androidApkUrl} download>Download for Android (.apk)</a><span aria-hidden="true"> · </span></>}Powered by <a href="https://central.sonatype.com/artifact/io.github.yesterday-quantum/yesterday/1.0.0" target="_blank" rel="noreferrer">Yesterday 1.0.0</a></footer>
       </div>
     </main>
+    {drag.preview && <div className={`drag-ghost ${drag.preview.drop && !drag.preview.drop.valid ? 'invalid' : ''}`} style={{left:drag.preview.x+12,top:drag.preview.y+12}} aria-hidden="true">{drag.preview.label}</div>}
   </div>;
 }

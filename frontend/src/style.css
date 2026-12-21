@@ -161,3 +161,12 @@ footer { text-align:right; font-size:11px; color:#778398; padding:0 4px; }
 
 .inspector.editing { box-shadow: inset 0 3px 0 var(--primary); }
 .measurement-help { padding: 9px 18px; font-size: 12px; line-height: 1.5; color: var(--muted); border-bottom: 1px solid var(--line); }
+
+/* Only draggable controls capture touch gestures; blank diagram space still scrolls. */
+.gate-tile:not(:disabled), .gate-node { touch-action: none; cursor: grab; }
+.app.dragging, .app.dragging * { cursor: grabbing !important; user-select: none; }
+.drag-ghost { position:fixed; z-index:20; pointer-events:none; padding:9px 13px; border:1px solid #6760d5; border-radius:8px; background:#eeedff; color:#4942b7; font-weight:700; box-shadow:0 4px 12px #29245436; }
+.drop-marker { stroke:#15956c; stroke-width:2; fill:#d6f5e9; stroke-dasharray:4 3; }
+.drop-marker circle { stroke-dasharray:none; }
+.drop-marker.invalid { stroke:#ba4550; fill:#ffe4e5; }
+.drag-ghost.invalid { border-color:#ba4550; color:#ba4550; }

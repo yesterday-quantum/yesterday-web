@@ -1,4 +1,5 @@
 import type { GateInfo, GateOperation } from '../models/quantum';
+import { MAX_MATRIX_QUBITS } from '../models/visualMath';
 import { roleAt, validateOperation } from '../models/editor';
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
   operationCount: number;
   onOperands: (qubits: number[]) => void;
   onAngle: (angle: string) => void;
+  onMatrix: (operation: GateOperation) => void;
   onApply: (operation: GateOperation) => void;
   onMove: (direction: -1 | 1) => void;
   onDelete: () => void;
@@ -45,6 +47,7 @@ export function GateInspector(props: Props) {
     </label>}
     {error && <p className="validation">{error}</p>}
     <button className="primary full" disabled={!!error} onClick={() => props.onApply(operation)}>{selected === null ? 'Add gate' : 'Apply changes'}</button>
+    <button className="full" disabled={!!error || operands.length>MAX_MATRIX_QUBITS} title={operands.length>MAX_MATRIX_QUBITS?'Preview limited to four operands':''} onClick={()=>props.onMatrix(operation)}>View matrix</button>
     {selected !== null && <div className="inspector-actions">
       <button title="Move earlier" disabled={selected === 0} onClick={() => props.onMove(-1)}>←</button>
       <button title="Move later" disabled={selected >= props.operationCount - 1} onClick={() => props.onMove(1)}>→</button>

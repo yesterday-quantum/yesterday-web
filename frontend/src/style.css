@@ -176,3 +176,26 @@ footer { text-align:right; font-size:11px; color:#778398; padding:0 4px; }
 .file-message.file-error { border-color:#f1c9cf; background:#fff0f1; color:#aa2536; }
 .file-message button { padding:2px 8px; flex-shrink:0; }
 @media(max-width:760px) { .toolbar { justify-content:flex-start; } }
+.diagram-footer { display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap; }
+.image-actions { display:flex;gap:5px;padding:5px 12px 9px;margin-left:auto; }
+.image-actions button { padding:4px 8px;font-size:11px;color:var(--primary); }
+.matrix-dialog { width:min(820px,calc(100vw - 24px));max-height:85dvh;border:1px solid var(--line);border-radius:12px;padding:0;color:#20283a;background:white;box-shadow:0 12px 48px #20283a33; }
+.matrix-dialog::backdrop { background:#20283a66; }
+.matrix-header { display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line);gap:10px; }
+.matrix-note { padding:12px 18px;font-size:12px; }
+.matrix-scroll { overflow:auto;padding:0 12px 12px;max-height:58dvh; }
+.matrix-table td,.matrix-table th { text-align:center; font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;padding:9px 10px; }
+.matrix-table td { color:#4540af; }
+.matrix-table td.matrix-zero { color:#a0a9b9; }
+.matrix-table tbody th { background:#f9fafc;position:sticky;left:0; }
+.bloch-details { border-top:1px solid var(--line);padding:14px 18px; }
+.bloch-details summary { font-size:14px;font-weight:700;cursor:pointer; }
+.bloch-details summary span { font-weight:400;margin-left:8px; }
+.bloch-content { display:flex;align-items:center;gap:20px;flex-wrap:wrap; }
+.bloch-svg { width:min(100%,290px);height:auto; }
+.bloch-info { flex:1;min-width:215px;display:flex;flex-direction:column;gap:12px; }
+.bloch-info label { display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px; }
+.bloch-info input[type=range] { width:100%;accent-color:var(--primary); }
+.bloch-values { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px; }
+.bloch-values div { background:#f5f6fb;padding:8px;border-radius:6px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted); }
+.bloch-values strong { color:#4942b7;font-variant-numeric:tabular-nums; }

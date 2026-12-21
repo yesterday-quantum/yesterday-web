@@ -4,6 +4,9 @@ import { GatePalette } from './components/GatePalette';
 import { useCircuitDrag } from './components/useCircuitDrag';
 import { layoutColumns } from './models/circuitLayout';
 import { MAX_CIRCUIT_FILE_BYTES, parseCircuitFile, serializeCircuit } from './models/circuitFile';
+import { GateMatrixDialog } from './components/GateMatrixDialog';
+import { BlochSphere } from './components/BlochSphere';
+import { exportPng, exportSvg } from './components/diagramExport';
 import { GateInspector } from './components/GateInspector';
 import { ProbabilityChart, type ChartRow } from './components/ProbabilityChart';
 import { AmplitudeTable } from './components/AmplitudeTable';
@@ -39,6 +42,7 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
   const [seed, setSeed] = useState('');
   const [sampleQubits, setSampleQubits] = useState<number[] | null>(null);
   const [samplePage, setSamplePage] = useState(0);
+  const [matrixOperation,setMatrixOperation] = useState<GateOperation | null>(null);
   const [fileMessage, setFileMessage] = useState<{error: boolean; text: string} | null>(null);
   const [readingFile, setReadingFile] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -65,7 +69,7 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !event.defaultPrevented) setSelected(null);
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) setSelected(null);
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
@@ -140,6 +144,13 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
   const drag = useCircuitDrag(circuit, columns, (next, index) => {
     update(next); select(index, next);
   });
+  async function saveDiagram(kind:'svg'|'png') {
+    const svg=drag.svgRef.current;
+    if(!svg)return;
+    try {
+      if(kind==='svg')exportSvg(svg);else await exportPng(svg);
+    } catch(e) {setFileMessage({error:true,text:e instanceof Error?e.message:'Image export failed.'});}
+  }
   const measurement = sampleQubits ?? Array.from({ length: circuit.qubitCount }, (_, i) => i);
   const validShots = Number.isInteger(Number(shots)) && Number(shots) > 0 && Number(shots) <= 100000;
   const validSeed = !seed.trim() || (Number.isInteger(Number(seed)) && Number(seed) >= -2147483648 && Number(seed) <= 2147483647);
@@ -238,13 +249,13 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
           <div className="editor-body">
             <div className="diagram-pane">
               <CircuitDiagram circuit={circuit} catalog={catalog} selected={selected} onSelect={select} columns={columns} svgRef={drag.svgRef} drop={drag.preview?.drop ?? null} onDragStart={drag.startOperation} />
-              <div className="diagram-hint">{selected === null
+              <div className="diagram-footer"><div className="diagram-hint">{selected === null
                 ? 'Drag a gate onto a wire, or select a gate to edit. Independent gates share a column.'
-                : 'Editing operation ' + (selected + 1) + '. Apply to save, or click outside to finish.'}</div>
+                : 'Editing operation ' + (selected + 1) + '. Apply to save, or click outside to finish.'}</div><div className="image-actions"><button title="Download SVG diagram" onClick={()=>saveDiagram('svg')}>SVG</button><button title="Download PNG diagram" onClick={()=>saveDiagram('png')}>PNG</button></div></div>
             </div>
             {gate && <GateInspector gate={gate} operands={operands} angle={angle} qubitCount={circuit.qubitCount}
               selected={selected} operationCount={circuit.operations.length} onOperands={setOperands} onAngle={setAngle} onApply={apply}
-              onMove={move} onDelete={remove} onCancel={() => setSelected(null)}/>}
+              onMatrix={setMatrixOperation} onMove={move} onDelete={remove} onCancel={() => setSelected(null)}/>}
           </div>
         </section>
 
@@ -284,10 +295,12 @@ export function App({ simulator }: { simulator: QuantumSimulator }) {
             <strong>{mode === 'probability' ? 'Ready to simulate' : 'Ready to sample'}</strong>
             <p>{mode === 'probability' ? 'Run the current circuit to see its amplitudes and probabilities.' : 'Choose the shot count and measured qubits, then select Sample.'}</p>
           </div>}
+          {mode === 'probability' && result && <BlochSphere key={result.qubitCount} result={result}/>}
         </section>
         <footer>{androidApkUrl && <><a href={androidApkUrl} download>Download for Android (.apk)</a><span aria-hidden="true"> · </span></>}Powered by <a href="https://central.sonatype.com/artifact/io.github.yesterday-quantum/yesterday/1.0.0" target="_blank" rel="noreferrer">Yesterday 1.0.0</a></footer>
       </div>
     </main>
+    {matrixOperation && <GateMatrixDialog operation={matrixOperation} simulator={simulator} onClose={()=>setMatrixOperation(null)}/>}
     {drag.preview && <div className={`drag-ghost ${drag.preview.drop && !drag.preview.drop.valid ? 'invalid' : ''}`} style={{left:drag.preview.x+12,top:drag.preview.y+12}} aria-hidden="true">{drag.preview.label}</div>}
   </div>;
 }

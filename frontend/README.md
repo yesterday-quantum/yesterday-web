@@ -89,7 +89,7 @@ VITE_MAX_QUBITS and VITE_MAX_OPERATIONS.
 - `src/App.tsx` workspace state and requests.
 - `src/style.css` responsive styles.
 
-For deployment, serve `dist/` through a static server with a same-origin /api reverse proxy. The layout adapts to phone screens. A future Capacitor client can reuse these components and inject another QuantumSimulator implementation. Local Android execution and native bridges are outside this prototype. The backend does not enable cross-origin calls by default.
+For deployment, serve `dist/` through a static server with a same-origin /api reverse proxy. The layout adapts to phone screens. The separate Android application reuses these components and injects its own local Kotlin-backed QuantumSimulator implementation. The backend does not enable cross-origin calls by default.
 
 The editor defaults to 12 qubits to match the backend. Set VITE_MAX_QUBITS before building if the server MAX_QUBITS is changed. The actual service limits are enforced by the backend. A different API base can be provided through VITE_API_BASE, provided the target allows the client's origin.
 
@@ -100,17 +100,11 @@ npm test
 npm run build
 ```
 
-## Android download (future distribution)
+## Android download
 
-The web app is ready to show a download link when an actual APK is available.
-When deploying, place a signed APK in the static server download directory and
-build the web app with its URL, for example:
-
-```bash
-VITE_ANDROID_APK_URL=/downloads/yesterday-studio.apk npm run build
-```
-
-Serve the APK at that path (not via the SPA fallback). Without this setting,
-the link is hidden. No Android app or APK is bundled with this release.
-Use HTTPS for the public site and API. For a future Capacitor package, use
-an absolute HTTPS API URL or a native bridge, not the web development proxy.
+The signed Android APK is produced in the separate yesterday-mobile repository.
+See the [root README](../README.md#publish-the-signed-android-apk) for the
+optional Compose download mount. Set
+`VITE_ANDROID_APK_URL=/downloads/yesterday-mobile-release.apk` when building
+the frontend to display the download link. With the variable empty the link
+is hidden. The Android application runs independently of the web API.

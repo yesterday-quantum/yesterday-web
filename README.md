@@ -68,6 +68,43 @@ python3 scripts/smoke-test.py
 
 For another URL: `python3 scripts/smoke-test.py http://localhost:8088`.
 
+## Publish the signed Android APK
+
+The Android app is built separately in
+[yesterday-mobile](https://github.com/yesterday-quantum/yesterday-mobile).
+Copy only the verified release APK and its checksum, never the signing key.
+From the web repository root:
+
+```bash
+mkdir -p downloads
+cp ../yesterday-mobile/dist/yesterday-mobile-release.apk downloads/
+cp ../yesterday-mobile/dist/yesterday-mobile-release.apk.sha256 downloads/
+(cd downloads && sha256sum -c yesterday-mobile-release.apk.sha256)
+chmod 644 downloads/yesterday-mobile-release.apk{,.sha256}
+```
+
+Set `ANDROID_APK_URL=/downloads/yesterday-mobile-release.apk` in `.env`
+and start the stack with the optional download mount:
+
+```bash
+docker compose -f compose.yaml -f compose.downloads.yaml up -d --build
+# Or, on AlmaLinux:
+podman-compose -f compose.yaml -f compose.downloads.yaml up -d --build
+```
+
+Use the selected Compose provider and both files consistently. The footer
+contains an Android download link. The APK and checksum are served directly
+from the read-only mounted directory; replacing those files with another
+verified release does not require rebuilding the web image. Only the two
+expected public filenames are exposed; the download directory is Git-ignored.
+
+```bash
+python3 scripts/check-download.py http://localhost:8088
+```
+
+Use HTTPS for public distribution. Keep the signing key and password off the
+web server. The app itself executes offline on the device.
+
 ## Structure
 
 ```text
@@ -84,7 +121,7 @@ The editor supports the gate catalog, editable operations, example circuits,
 exact probabilities/amplitudes, and independently sampled measurements.
 No database is required. The API is stateless.
 
-The Android application will live in
+The Android application lives in
 [yesterday-mobile](https://github.com/yesterday-quantum/yesterday-mobile).
-It is not included in this repository yet. The reusable UI and
-`QuantumSimulator` abstraction are in the frontend.
+It reuses the React visualizations and runs Yesterday locally through a
+Kotlin bridge. It does not depend on the web API.

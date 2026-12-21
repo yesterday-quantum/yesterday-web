@@ -11,3 +11,8 @@
 *.apk
 *.jks
 *.keystore
+
+# Published APKs are deployed independently of source code.
+/downloads/
+*.p12
+*.pfx

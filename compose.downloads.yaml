@@ -1,0 +1,6 @@
+services:
+  web:
+    volumes:
+      # APK and checksum are separate from the image and repository.
+      # Z sets the private SELinux label on AlmaLinux/Podman.
+      - ./downloads:/usr/share/nginx/html/downloads:ro,Z

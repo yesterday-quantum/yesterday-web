@@ -29,6 +29,13 @@ test('both Bell qubits are maximally mixed',()=>{
   near(blochVector(s,0).length,0);
   near(blochVector(s,1).length,0);
 });
+test('partially entangled pure register gives a mixed reduced qubit inside the sphere',()=>{
+  const s=state([[Math.sqrt(0.75),0],[0,0],[0,0],[0,0.5]]);
+  for(const q of [0,1]){
+    const r=blochVector(s,q);
+    near(r.x,0);near(r.y,0);near(r.z,0.5);near(r.length,0.5);
+  }
+});
 test('little endian qubit index and global phase invariance',()=>{
   const s=state([[0,0],[0,h],[0,0],[0,h]]);
   near(blochVector(s,0).z,-1);

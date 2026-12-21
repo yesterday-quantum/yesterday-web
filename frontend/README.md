@@ -46,7 +46,7 @@ Open http://localhost:5173 in a browser. Vite forwards /api to http://127.0.0.1:
   area, with inline styles and without selection or drag markers.
   Very large figures should use SVG; PNG has a raster size safety limit.
 - **Bloch sphere** is available below the exact probability results.
-  Select a qubit and rotate the projection. The reduced single-qubit
+  Select a qubit and drag the sphere to rotate the 3D view with the mouse or touch; drag around the rim to roll. Keyboard arrows rotate the view, Q/E roll it, and Home resets it. A unit quaternion represents the view orientation, and the same orthographic projection is applied to the axes, poles, grid and Bloch vector. The reduced single-qubit
   Bloch vector is computed from paired state-vector amplitudes, including
   mixed states caused by entanglement. Bell-state qubits lie at the center.
   This is not a representation of the entire multi-qubit register.

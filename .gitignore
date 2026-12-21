@@ -1,0 +1,13 @@
+/backend/target/
+/frontend/node_modules/
+/frontend/dist/
+.idea/
+.vscode/
+*.iml
+.env
+.env.*
+!.env.example
+*Zone.Identifier
+*.apk
+*.jks
+*.keystore

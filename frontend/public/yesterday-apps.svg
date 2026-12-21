@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1280" role="img" aria-labelledby="title">
+  <title id="title">Yesterday Apps |a⟩</title>
+  <g fill="#100c35" transform="translate(0 23)">
+    <rect x="168" y="286" width="121" height="648"/>
+    <path fill-rule="evenodd" d="M680 397h123v426H680v-39
+             c-30 32-73 50-125 50-120 0-203-92-203-224s83-224 203-224
+             c52 0 95 18 125 50Zm-100 100c-61 0-103 46-103 113s42 113 103 113
+             c62 0 102-46 102-113s-40-113-102-113Z"/>
+    <path d="M800 286h135l168 324-168 324H800l168-324Z"/>
+  </g>
+</svg>

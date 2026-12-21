@@ -1,0 +1,31 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8080"
+      MAX_QUBITS: "${MAX_QUBITS:-12}"
+      MAX_OPERATIONS: "${MAX_OPERATIONS:-1000}"
+      MAX_SHOTS: "${MAX_SHOTS:-100000}"
+      MAX_CONCURRENT_SIMULATIONS: "${MAX_CONCURRENT_SIMULATIONS:-2}"
+      JAVA_TOOL_OPTIONS: "-Xmx${JAVA_MAX_HEAP:-512m}"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_MAX_QUBITS: "${MAX_QUBITS:-12}"
+        VITE_ANDROID_APK_URL: "${ANDROID_APK_URL:-}"
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8088}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/gates"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
